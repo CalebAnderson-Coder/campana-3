@@ -1,0 +1,14 @@
+{
+    "location": "TEST_SMART",
+    "vendorName": "SMART_TEST",
+    "items": [
+        {
+            "brand": "TEST",
+            "quantity": 3,
+            "code": "777",
+            "name": "TEST PRODUCT SMART",
+            "price": 30.0,
+            "total": 90.0
+        }
+    ]
+}
