@@ -157,21 +157,19 @@ export const fetchBelcorpC4Products = async () => {
     }
 };
 
+// URL for the local CSV file (served from public folder)
+const CAMPANA_3_LOCAL_CSV = '/campana3_data.csv';
+
 export const fetchCampana3Products = async () => {
     try {
-        const response = await fetch(getCampana3CsvUrl());
-        if (!response.ok) throw new Error('Network response was not ok');
+        console.log('Fetching local stock file:', CAMPANA_3_LOCAL_CSV);
+        // Use raw fetch to avoid proxy/Google logic
+        const response = await fetch(CAMPANA_3_LOCAL_CSV);
+        if (!response.ok) throw new Error(`Network response was not ok: ${response.statusText}`);
         const text = await response.text();
-
-        if (text.trim().startsWith('<!DOCTYPE html') || text.includes('Google Docs')) {
-            console.warn('Google Sheet Campaña 03 access blocked.');
-            return [];
-        }
-
-        const parsed = parseCSV(text, 'Campaña 03');
-        return parsed;
+        return parseLocalCSV(text);
     } catch (error) {
-        console.error('Error fetching Campaña 03 products:', error);
+        console.error('Error fetching local Campaña 3 products:', error);
         return [];
     }
 };
@@ -244,38 +242,12 @@ const parseCSV = (csvText, sheetName = '') => {
         console.log(`Forcing Column A as ID for ${sheetName}`);
         idIdx = 0;
     }
-    const nameIdx = getIndex(['nombre del artículo', 'nombre', 'descripcion', 'descripción']); // Sometimes name is in description
+    const nameIdx = getIndex(['nombre del artículo', 'nombre', 'descripcion', 'descripción']);
     const descIdx = getIndex(['notas', 'descripción', 'descripcion', 'detalle']);
     const brandIdx = getIndex(['marca', 'laboratorio', 'linea']);
     const catIdx = getIndex(['catalago', 'categoría', 'categoria', 'grupo']);
 
-    // Improved Price Detection Logic for Campaign 3
-    let priceIdx = -1;
-
-    // 1. Try specific Campaign 3 headers first
-    const specificPriceHeaders = ['precio campaña 03', 'precio campaña 3', 'precio c3', 'precio oferta', 'precio ahora', 'campaña 3'];
-    for (const h of specificPriceHeaders) {
-        priceIdx = headerRow.findIndex(header => header.trim().toLowerCase().includes(h));
-        if (priceIdx !== -1) {
-            console.log(`Found specific price header: ${headerRow[priceIdx]}`);
-            break;
-        }
-    }
-
-    // 2. If not found, try generic 'Precio' but avoid 'Precio Campaña 4'/5 etc if possible
-    if (priceIdx === -1) {
-        priceIdx = headerRow.findIndex(h => {
-            const lower = h.trim().toLowerCase();
-            // Match 'precio' but EXCLUDE 'campaña 04', 'campaña 4', 'c4' to avoid future campaign prices
-            return lower.includes('precio') && !lower.includes('campaña 04') && !lower.includes('campaña 4') && !lower.includes('c4');
-        });
-    }
-
-    // 3. Last resort: just 'price' or 'precio' even if it looks safe
-    if (priceIdx === -1) {
-        priceIdx = getIndex(['precio', 'price', 'valor']);
-    }
-
+    let priceIdx = getIndex(['precio', 'price', 'valor']);
     const stockIdx = getIndex(['stock', 'cantidad', 'disponible', 'existencia']);
     const imageIdx = getIndex(['imagen', 'foto', 'url imagen']);
 
@@ -284,9 +256,7 @@ const parseCSV = (csvText, sheetName = '') => {
     const result = rows.slice(1).map((row, index) => {
         const cleanPrice = (str) => {
             if (!str) return 0;
-            // Handle common issues: currency symbols, spaces, commas as decimals
             let cleaned = str.replace(/[^\d.,]/g, '').replace(',', '.');
-            // If multiple dots/commas, it might be a thousand separator. Keep only the last one as decimal.
             const parts = cleaned.split('.');
             if (parts.length > 2) {
                 cleaned = parts.slice(0, -1).join('') + '.' + parts[parts.length - 1];
@@ -295,16 +265,14 @@ const parseCSV = (csvText, sheetName = '') => {
         };
 
         const cleanStock = (str) => {
-            // If stockIdx is -1, str will be undefined - treat as in stock
             if (str === undefined || str === null) return 99;
-            if (!str || str.trim() === '') return 99; // Empty cell = in stock
+            if (!str || str.trim() === '') return 99;
             const trimmed = str.trim();
             if (/^\d+$/.test(trimmed)) return parseInt(trimmed, 10);
             if (trimmed.toLowerCase().includes('stock')) return 99;
-            return 99; // Default to in-stock if we can't parse
+            return 99;
         };
 
-        // Use the detected price index
         let price = cleanPrice(row[priceIdx]);
 
         const product = {
@@ -324,20 +292,96 @@ const parseCSV = (csvText, sheetName = '') => {
         return isValid;
     });
 
-    // Deduplicate by ID (Code)
-    const uniqueResult = [];
-    const seenIds = new Set();
+    return result;
+};
 
-    for (const p of result) {
-        // If it's a generic row ID, we don't deduplicate by it (it's already unique by index)
-        // If it's a real code, we only keep the first one
-        if (!seenIds.has(p.id)) {
-            seenIds.add(p.id);
-            uniqueResult.push(p);
+// Parser specifically for the user's Inventory file
+const parseLocalCSV = (csvText) => {
+    const lines = csvText.split(/\r?\n/).filter(line => line.trim() !== '');
+    if (lines.length < 2) return [];
+
+    // Header found in user file: Código,Nombre y descripción,Promoción,Precio  ($),Categoría,Marca,URL de la Imagen
+    const headers = lines[0].split(',').map(h => h.trim().toLowerCase());
+    console.log('Local CSV Headers:', headers);
+
+    // Exact mapping for this file content
+    const idIdx = headers.findIndex(h => h.includes('código') || h.includes('codigo'));
+    const nameIdx = headers.findIndex(h => h.includes('nombre'));
+    const promoIdx = headers.findIndex(h => h.includes('promoción') || h.includes('promocion'));
+    const priceIdx = headers.findIndex(h => h.includes('precio'));
+    const categoryIdx = headers.findIndex(h => h.includes('categoría') || h.includes('categoria'));
+    const brandIdx = headers.findIndex(h => h.includes('marca'));
+    const imageIdx = headers.findIndex(h => h.includes('imagen') || h.includes('url'));
+
+    console.log(`Indices - ID: ${idIdx}, Name: ${nameIdx}, Price: ${priceIdx}, Brand: ${brandIdx}, Image: ${imageIdx}`);
+
+    const products = [];
+
+    const splitCSVLine = (line) => {
+        const result = [];
+        let current = '';
+        let inQuotes = false;
+        for (let i = 0; i < line.length; i++) {
+            const char = line[i];
+            if (char === '"') inQuotes = !inQuotes;
+            else if (char === ',' && !inQuotes) {
+                result.push(current.trim());
+                current = '';
+            } else current += char;
+        }
+        result.push(current.trim());
+        return result;
+    };
+
+    for (let i = 1; i < lines.length; i++) {
+        const currentLine = lines[i];
+        if (!currentLine) continue;
+        const columns = splitCSVLine(currentLine);
+
+        if (columns.length < 3) continue;
+
+        const rawPrice = columns[priceIdx] || '0';
+        const cleanPrice = parseFloat(rawPrice.replace(/[^0-9.,]/g, '').replace(',', '.')) || 0;
+
+        let image = columns[imageIdx] || '';
+        image = image.replace(/^["']|["']$/g, '');
+
+        let brand = (columns[brandIdx] || 'generico').toLowerCase().replace(/^["']|["']$/g, '');
+        if (brand.includes('esika')) brand = 'esika';
+        else if (brand.includes('l\'bel') || brand.includes('lbel')) brand = 'lbel';
+        else if (brand.includes('cyzone')) brand = 'cyzone';
+
+        let id = columns[idIdx] || `ROW-${i}`;
+
+        const product = {
+            id: id,
+            name: (columns[nameIdx] || '').replace(/^["']|["']$/g, ''),
+            description: '',
+            brand: brand,
+            price: cleanPrice,
+            category: columns[categoryIdx] || 'General',
+            image: image,
+            isPromo: (columns[promoIdx] || '').toLowerCase().includes('sí') || (columns[promoIdx] || '').toLowerCase().includes('si'),
+            stock: 999,
+            campaign: 'Campaña 03',
+            originalRow: i + 1
+        };
+
+        if (product.name && product.price >= 0) {
+            products.push(product);
         }
     }
 
-    const totalDuplicates = result.length - uniqueResult.length;
-    console.log(`[API] ${sheetName}: ${uniqueResult.length} productos únicos cargados (${totalDuplicates} duplicados ignorados).`);
-    return uniqueResult;
+    // Unify duplicates
+    const uniqueProducts = [];
+    const seenIds = new Set();
+    for (const p of products) {
+        if (!seenIds.has(p.id)) {
+            seenIds.add(p.id);
+            uniqueProducts.push(p);
+        }
+    }
+
+    console.log(`Parsed ${uniqueProducts.length} unique products from local CSV`);
+    return uniqueProducts;
 };
