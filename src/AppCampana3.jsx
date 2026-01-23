@@ -381,14 +381,14 @@ const AppContent = () => {
             <BrandSelectorC3 onSelectBrand={handleBrandSelect} />
           ) : (
             // Show products for selected brand
-            <div className="fade-in">
+            <div className="fade-in product-view-container">
               <div className="brand-header">
                 <button onClick={handleBackToBrands} className="back-link">
                   <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M19 12H5M12 19l-7-7 7-7" /></svg>
-                  Volver a Catálogos
+                  Volver
                 </button>
                 <h2 className="brand-title">{currentBrandName}</h2>
-                <div className="countdown-hint">⏰ Oferta válida por tiempo limitado</div>
+                <div className="countdown-hint">⏰ Oferta limitada</div>
               </div>
 
               <div className="filters-container">
@@ -541,6 +541,45 @@ const AppContent = () => {
         @keyframes fadeIn {
           from { opacity: 0; transform: translateY(10px); }
           to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* --- MOBILE OPTIMIZATION --- */
+        @media (max-width: 600px) {
+          .header-container {
+            padding: 0.75rem 0.5rem;
+            gap: 10px;
+          }
+          .logo {
+            font-size: 1.1rem;
+            gap: 5px;
+          }
+          .campaign-badge {
+            font-size: 0.5rem;
+            padding: 2px 6px;
+          }
+           /* Force 2 columns on mobile for products */
+          .grid-products {
+            grid-template-columns: repeat(2, 1fr) !important;
+            gap: 0.75rem !important;
+          }
+          /* Adjust vendor button on mobile */
+          .campaign-header button {
+            padding: 4px 10px !important;
+            font-size: 0.75rem !important;
+          }
+          /* Adjust brand header */
+          .brand-header {
+            padding: 1.5rem 1rem;
+            border-radius: 0 0 16px 16px;
+            margin-top: -1rem; /* Merge with top */
+          }
+          .brand-title {
+            font-size: 1.8rem;
+          }
+          .filters-container {
+            gap: 1rem;
+            padding: 0 0.5rem;
+          }
         }
       `}</style>
     </div>

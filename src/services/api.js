@@ -244,20 +244,42 @@ const parseCSV = (csvText, sheetName = '') => {
         console.log(`Forcing Column A as ID for ${sheetName}`);
         idIdx = 0;
     }
-    const nameIdx = getIndex(['nombre del artículo', 'nombre']);
-    const descIdx = getIndex(['notas', 'descripción', 'descripcion']);
-    const brandIdx = getIndex(['marca']);
-    const catIdx = getIndex(['catalago', 'categoría', 'categoria']);
-    const priceIdx = getIndex(['precio']); // Matches 'Precio' or 'Precio Campaña'
-    const stockIdx = getIndex(['stock', 'cantidad']);
-    const imageIdx = getIndex(['imagen']);
+    const nameIdx = getIndex(['nombre del artículo', 'nombre', 'descripcion', 'descripción']); // Sometimes name is in description
+    const descIdx = getIndex(['notas', 'descripción', 'descripcion', 'detalle']);
+    const brandIdx = getIndex(['marca', 'laboratorio', 'linea']);
+    const catIdx = getIndex(['catalago', 'categoría', 'categoria', 'grupo']);
 
-    // Find the REAL price index (preferring 'Precio' over 'Precio Campaña' if both exist)
-    let finalPriceIdx = priceIdx;
-    const precioExactIdx = headerRow.findIndex(h => h.trim().toLowerCase() === 'precio');
-    if (precioExactIdx !== -1) finalPriceIdx = precioExactIdx;
+    // Improved Price Detection Logic for Campaign 3
+    let priceIdx = -1;
 
-    console.log(`Indices found - ID: ${idIdx}, Name: ${nameIdx}, Price: ${finalPriceIdx}, Stock: ${stockIdx}`);
+    // 1. Try specific Campaign 3 headers first
+    const specificPriceHeaders = ['precio campaña 03', 'precio campaña 3', 'precio c3', 'precio oferta', 'precio ahora'];
+    for (const h of specificPriceHeaders) {
+        priceIdx = headerRow.findIndex(header => header.trim().toLowerCase().includes(h));
+        if (priceIdx !== -1) {
+            console.log(`Found specific price header: ${headerRow[priceIdx]}`);
+            break;
+        }
+    }
+
+    // 2. If not found, try generic 'Precio' but avoid 'Precio Campaña 4'/5 etc if possible
+    if (priceIdx === -1) {
+        priceIdx = headerRow.findIndex(h => {
+            const lower = h.trim().toLowerCase();
+            // Match 'precio' but EXCLUDE 'campaña 04', 'campaña 4', 'c4' to avoid future campaign prices
+            return lower.includes('precio') && !lower.includes('campaña 04') && !lower.includes('campaña 4') && !lower.includes('c4');
+        });
+    }
+
+    // 3. Last resort: just 'price' or 'precio' even if it looks safe
+    if (priceIdx === -1) {
+        priceIdx = getIndex(['precio', 'price', 'valor']);
+    }
+
+    const stockIdx = getIndex(['stock', 'cantidad', 'disponible', 'existencia']);
+    const imageIdx = getIndex(['imagen', 'foto', 'url imagen']);
+
+    console.log(`Indices found - ID: ${idIdx}, Name: ${nameIdx}, Price: ${priceIdx}, Stock: ${stockIdx}`);
 
     const result = rows.slice(1).map((row, index) => {
         const cleanPrice = (str) => {
