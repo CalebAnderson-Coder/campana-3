@@ -253,7 +253,7 @@ const parseCSV = (csvText, sheetName = '') => {
     let priceIdx = -1;
 
     // 1. Try specific Campaign 3 headers first
-    const specificPriceHeaders = ['precio campaña 03', 'precio campaña 3', 'precio c3', 'precio oferta', 'precio ahora'];
+    const specificPriceHeaders = ['precio campaña 03', 'precio campaña 3', 'precio c3', 'precio oferta', 'precio ahora', 'campaña 3'];
     for (const h of specificPriceHeaders) {
         priceIdx = headerRow.findIndex(header => header.trim().toLowerCase().includes(h));
         if (priceIdx !== -1) {
@@ -304,11 +304,8 @@ const parseCSV = (csvText, sheetName = '') => {
             return 99; // Default to in-stock if we can't parse
         };
 
-        // Fallback logic for price: if price is 0, check the other potential price column
-        let price = cleanPrice(row[finalPriceIdx]);
-        if (price === 0 && priceIdx !== -1 && priceIdx !== finalPriceIdx) {
-            price = cleanPrice(row[priceIdx]);
-        }
+        // Use the detected price index
+        let price = cleanPrice(row[priceIdx]);
 
         const product = {
             id: idIdx !== -1 ? (row[idIdx] || '').toString().trim() : `row-${index}`,
