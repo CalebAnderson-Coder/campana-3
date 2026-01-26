@@ -9,7 +9,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         main: resolve(__dirname, 'index.html'),
-        campana3: resolve(__dirname, 'campana3.html'),
+        campana3: resolve(__dirname, 'campana3/index.html'),
       },
     },
   },
