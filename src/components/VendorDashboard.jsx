@@ -8,6 +8,7 @@ const VendorDashboard = ({ products }) => {
     // Component State
     const [vendorName, setVendorName] = useState('');
     const [vendorPhone, setVendorPhone] = useState('');
+    const [vendorZone, setVendorZone] = useState('');
     const [orderItems, setOrderItems] = useState([]);
     const [loading, setLoading] = useState(false);
     const [successMsg, setSuccessMsg] = useState('');
@@ -100,8 +101,8 @@ const VendorDashboard = ({ products }) => {
     };
 
     const handleSubmitOrder = async () => {
-        if (!vendorName || !vendorPhone) {
-            alert('Por favor completa tus datos de Vendedora.');
+        if (!vendorName || !vendorPhone || !vendorZone) {
+            alert('Por favor completa tus datos de Vendedora (Nombre, Teléfono y Zona).');
             return;
         }
         if (orderItems.length === 0) {
@@ -119,6 +120,7 @@ const VendorDashboard = ({ products }) => {
                 .insert([{
                     vendor_name: vendorName,
                     vendor_phone: vendorPhone,
+                    vendor_zone: vendorZone,
                     total_amount: totalAmount,
                     location: currentLocation,
                     created_at: new Date().toISOString()
@@ -148,6 +150,7 @@ const VendorDashboard = ({ products }) => {
                 const gasPayload = {
                     location: currentLocation,
                     vendorName: vendorName,
+                    vendorZone: vendorZone,
                     items: orderItems.map(item => ({
                         brand: item.brand,
                         quantity: item.quantity,
@@ -173,7 +176,7 @@ const VendorDashboard = ({ products }) => {
             // Success!!
             setSuccessMsg(`✅ Pedido #${order.id.slice(0, 8)} Enviado Exitosamente!`);
             setOrderItems([]);
-            // Keep vendor name/phone
+            // Keep vendor name/phone/zone
 
             setTimeout(() => setSuccessMsg(''), 5000);
 
@@ -207,6 +210,14 @@ const VendorDashboard = ({ products }) => {
                             className="cyber-input"
                             value={vendorPhone}
                             onChange={e => setVendorPhone(e.target.value)}
+                        />
+                        <input
+                            type="text"
+                            placeholder="Zona"
+                            className="cyber-input"
+                            style={{ maxWidth: '120px' }}
+                            value={vendorZone}
+                            onChange={e => setVendorZone(e.target.value)}
                         />
                     </div>
 
@@ -350,11 +361,14 @@ const VendorDashboard = ({ products }) => {
                     width: 100%;
                     font-family: 'Montserrat', sans-serif;
                     font-weight: 500;
+                    flex: 1;
+                    min-width: 150px;
                 }
                 .input-row {
                     display: flex;
                     gap: 1rem;
                     margin-bottom: 1rem;
+                    flex-wrap: wrap;
                 }
                 .search-container {
                     position: relative;

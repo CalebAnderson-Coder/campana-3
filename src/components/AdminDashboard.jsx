@@ -54,21 +54,23 @@ const AdminDashboard = ({ onClose }) => {
                                     <th>Fecha</th>
                                     <th>Cliente</th>
                                     <th>Teléfono</th>
+                                    <th>Zona</th>
                                     <th>Total</th>
                                     <th>Productos</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {loading ? (
-                                    <tr><td colSpan="5">Cargando datos...</td></tr>
+                                    <tr><td colSpan="6">Cargando datos...</td></tr>
                                 ) : orders.length === 0 ? (
-                                    <tr><td colSpan="5">No hay pedidos registrados.</td></tr>
+                                    <tr><td colSpan="6">No hay pedidos registrados.</td></tr>
                                 ) : (
                                     orders.slice().reverse().map((order, i) => (
                                         <tr key={i}>
                                             <td>{new Date(order.date).toLocaleDateString()}</td>
                                             <td>{order.customer}</td>
                                             <td>{order.phone}</td>
+                                            <td>{order.zona || 'N/A'}</td>
                                             <td>${order.total}</td>
                                             <td className="products-cell">{order.products}</td>
                                         </tr>

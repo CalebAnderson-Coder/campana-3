@@ -54,6 +54,7 @@ export const fetchOrders = async () => {
             date: row.fecha || row.date,
             customer: row.cliente || row.customer,
             phone: row.telefono || row.phone,
+            zona: row.zona || row.vendor_zone || row.vendorZone,
             products: row.productos || row.products,
             total: row.total
         }));
