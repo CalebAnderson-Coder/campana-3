@@ -2,7 +2,13 @@
   command = "npm run build"
   publish = "dist"
 
-# SPA Fallback for Main App
+# Handle Campaign 3 Route
+[[redirects]]
+  from = "/campana3"
+  to = "/campana3.html"
+  status = 200
+
+# SPA Fallback for Main App (Everything else)
 [[redirects]]
   from = "/*"
   to = "/index.html"
